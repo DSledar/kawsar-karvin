@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>داشبۆردی بانگهێشتنامە · RSVP dashboard</title>
+<meta name="claude:search" content="A private bilingual Kurdish and English dashboard for an engagement invitation. It shows how many people opened the invitation, how many filled in the reply form, how many are coming, and the split between the men's and women's events, with a searchable list of replies. Dark frosted-glass look, like an RSVP tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1f0,#0f0c12);--ink:light-dark(#2a2226,#f3ecef);--mute:light-dark(#76666d,#b3a6ae);--acc:light-dark(#b0865a,#dcb67c);--men:light-dark(#5b7fb8,#8fb0e6);--women:light-dark(#c9668a,#ef9ab9);--no:light-dark(#9a8f94,#7d7378);--glass:light-dark(rgba(255,255,255,.6),rgba(36,30,44,.55));--line:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.1));--edge:light-dark(rgba(120,90,100,.15),rgba(255,255,255,.09))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Naskh Arabic","Cormorant Garamond",sans-serif;overflow-x:clip;min-height:100vh}
+html[lang=en] body{font-family:"Cormorant Garamond","Noto Naskh Arabic",serif;font-size:17px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(40vmax 40vmax at 90% -10%,light-dark(#f3c9d6,#4a2740),transparent 70%),radial-gradient(40vmax 40vmax at 0% 110%,light-dark(#d9d2f2,#262a52),transparent 70%)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+.g{background:var(--glass);border:1px solid var(--line);border-radius:26px;backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:0 18px 44px -22px rgba(0,0,0,.35)}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0}
+h2{font-size:20px;margin:0 0 14px}
+.mute{color:var(--mute)}
+button,select,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--edge);background:var(--glass);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:var(--acc);color:light-dark(#fff,#1a1418);border:0;font-weight:700}
+.inp{min-height:48px;padding:8px 16px;border-radius:16px;border:1px solid var(--edge);background:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.25));font-size:16px;width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+header .act{display:flex;flex-wrap:wrap;gap:8px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.live i{width:8px;height:8px;border-radius:50%;background:#3fbf7f;box-shadow:0 0 0 4px rgba(63,191,127,.2)}
+.demo{display:none;margin-bottom:16px;padding:10px 16px;border-radius:16px;font-size:14px;border:1px dashed var(--acc)}
+</style>
+<header>
+ <div><h1 data-i="title"></h1><span class="live mute"><i></i><span id="upd"></span></span></div>
+ <div class="act">
+  <button class="btn" id="refresh" type="button">⟳ <span data-i="refresh"></span></button>
+  <button class="btn" id="langBtn" type="button">EN</button>
+  <button class="btn" id="logout" type="button" data-i="logout"></button>
+ </div>
+</header>
+<p class="demo" id="demo" data-i="demo"></p>
+
+<style>
+.login{max-width:440px;margin:8vh auto;padding:28px;display:none}
+.login label{display:block;font-weight:700;margin:14px 0 6px}
+.err{color:#d0436d;min-height:1.5em;margin:10px 0 0;font-size:15px}
+</style>
+<form class="g login" id="login">
+ <h2 data-i="loginT"></h2>
+ <p class="mute" data-i="loginS"></p>
+ <label for="kEnd" data-i="endL"></label><input class="inp" id="kEnd" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec">
+ <label for="kKey" data-i="keyL"></label><input class="inp" id="kKey" type="password" dir="ltr" autocomplete="current-password">
+ <button class="btn pri" style="margin-top:18px;width:100%" data-i="enter"></button>
+ <p class="err" id="lerr" role="alert"></p>
+</form>
+
+<main id="dash" hidden>
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile{padding:16px 18px}
+.tile b{display:block;font:700 clamp(32px,5vw,46px)/1.05 "Cormorant Garamond","Noto Naskh Arabic",serif;font-variant-numeric:tabular-nums}
+.tile span{font-size:14px;color:var(--mute)}
+.tile.big{grid-column:span 2;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 30%,var(--glass)),var(--glass))}
+.tile.big b{font-size:clamp(46px,8vw,68px)}
+.tile.m b{color:var(--men)}.tile.w b{color:var(--women)}
+@media(max-width:420px){.tile.big{grid-column:span 1}}
+</style>
+<section class="tiles" id="tiles"></section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:16px}
+.card{padding:20px 22px}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.5em;align-items:center;gap:10px;margin:10px 0;font-size:15px}
+.bar{height:14px;border-radius:99px;background:var(--edge);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--acc);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.row b{text-align:end;font-variant-numeric:tabular-nums}
+.split{display:flex;height:44px;border-radius:16px;overflow:hidden;margin:6px 0 12px}
+.split div{display:grid;place-items:center;color:#fff;font-weight:700;transition:flex .8s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}
+.days .row{grid-template-columns:6.5em minmax(0,1fr) 2.5em;margin:6px 0}
+</style>
+<section class="two">
+ <div class="g card"><h2 data-i="funnel"></h2><div id="funnel"></div></div>
+ <div class="g card"><h2 data-i="splitT"></h2><div class="split" id="split"></div><div class="legend" id="legend"></div><p class="mute" style="margin:12px 0 0;font-size:14px" id="splitNote"></p></div>
+</section>
+<section class="g card days" style="margin-bottom:16px"><h2 data-i="daysT"></h2><div id="days"></div></section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tools .inp{flex:1 1 200px;width:auto}
+.tools select{min-height:48px;border-radius:16px;border:1px solid var(--edge);background:var(--glass);padding:0 14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:700;text-align:start;color:var(--mute);font-size:14px;padding:8px 10px;border-bottom:1px solid var(--edge)}
+td{padding:10px;border-bottom:1px solid var(--edge);vertical-align:top;text-align:start}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}
+.note{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+@media(max-width:640px){thead{display:none}tr{display:grid;padding:10px 0;border-bottom:1px solid var(--edge)}td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}td:empty{display:none}}
+</style>
+<section class="g card">
+ <h2 data-i="listT"></h2>
+ <div class="tools">
+  <input class="inp" id="q" type="search">
+  <select id="f" aria-label="Filter">
+   <option value="all" data-i="fAll"></option><option value="yes" data-i="fYes"></option><option value="no" data-i="fNo"></option>
+   <option value="men" data-i="fMen"></option><option value="women" data-i="fWomen"></option>
+  </select>
+  <button class="btn" id="copy" type="button" data-i="copy"></button>
+ </div>
+ <table><thead><tr><th data-i="cName"></th><th data-i="cAtt"></th><th data-i="cEv"></th><th data-i="cPpl"></th><th data-i="cNote"></th><th data-i="cTime"></th></tr></thead><tbody id="tb"></tbody></table>
+ <p class="mute" id="empty" style="text-align:center;margin:20px 0 0" hidden data-i="none"></p>
+</section>
+</main>
+</div>
+
+<script>
+{
+/* ===== CONFIG: paste the same Apps Script URL you used in index.html ===== */
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbxJ-wFNQKCir3NpRkKv6BQndxm3xtMtfg5DjpS70Qc213X3Ak_NqW8WhFb6bh6RJczR/exec";
+/* ======================================================================== */
+
+const T = {
+ ckb:{title:"داشبۆردی بانگهێشتنامە",refresh:"نوێکردنەوە",logout:"چوونەدەرەوە",demo:"ئەمە داتای نموونەیە — کاتێک لینکی Apps Script و کلیلەکەت دانا، ژمارە ڕاستەقینەکان دەردەکەون.",
+  loginT:"تەنها بۆ خاوەنی ئاهەنگ",loginS:"کلیلە نهێنییەکەت بنووسە بۆ بینینی ئامارەکان.",endL:"لینکی Apps Script",keyL:"کلیلی نهێنی",enter:"چوونەژوورەوە",badKey:"کلیلەکە هەڵەیە",netErr:"پەیوەندی نەکرا — لینکەکە بپشکنە",
+  opens:"جار لینکەکە کراوەتەوە",visitors:"کەسی جیاواز بینیویەتی",forms:"فۆرمیان پڕکردۆتەوە",coming:"کەس دێن",men:"کەس بۆ ئاهەنگی پیاوان",women:"کەس بۆ ئاهەنگی ئافرەتان",notComing:"کەس نایەن",
+  funnel:"لە کردنەوەوە تا هاتن",fVis:"بینەران",fForm:"وەڵامیان داوە",fCome:"دێن",splitT:"پیاوان و ئافرەتان",mL:"پیاوان",wL:"ئافرەتان",splitNote:"{a} وەڵام بۆ پیاوان · {b} وەڵام بۆ ئافرەتان",
+  daysT:"کردنەوەی لینک بەپێی ڕۆژ",listT:"وەڵامەکان",search:"گەڕان بە ناو…",fAll:"هەموو",fYes:"دێن",fNo:"نایەن",fMen:"پیاوان",fWomen:"ئافرەتان",copy:"کۆپی CSV",copied:"کۆپی کرا ✓",
+  cName:"ناو",cAtt:"وەڵام",cEv:"ئاهەنگ",cPpl:"کەس",cNote:"پەیام",cTime:"کات",yes:"دێت",no:"نایەت",none:"هێشتا هیچ وەڵامێک نییە",upd:"نوێکرایەوە",noDays:"هێشتا کەس لینکەکەی نەکردۆتەوە"},
+ en:{title:"Invitation dashboard",refresh:"Refresh",logout:"Log out",demo:"This is sample data — real numbers appear once your Apps Script URL and key are set.",
+  loginT:"For the hosts only",loginS:"Enter your secret key to see the numbers.",endL:"Apps Script URL",keyL:"Secret key",enter:"Enter",badKey:"Wrong key",netErr:"Couldn't connect — check the URL",
+  opens:"link opens",visitors:"different people",forms:"filled the form",coming:"people coming",men:"coming to the men's event",women:"coming to the women's event",notComing:"not coming",
+  funnel:"From opening to coming",fVis:"Visitors",fForm:"Replied",fCome:"Coming",splitT:"Men and women",mL:"Men",wL:"Women",splitNote:"{a} replies for men · {b} replies for women",
+  daysT:"Link opens per day",listT:"Replies",search:"Search by name…",fAll:"All",fYes:"Coming",fNo:"Not coming",fMen:"Men",fWomen:"Women",copy:"Copy CSV",copied:"Copied ✓",
+  cName:"Name",cAtt:"Reply",cEv:"Event",cPpl:"People",cNote:"Message",cTime:"Time",yes:"Coming",no:"Not coming",none:"No replies yet",upd:"Updated",noDays:"Nobody has opened the link yet"}
+};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const st = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang = st.get('kk-admin-lang') || 'ckb', data = null, demo = false, timer = null;
+const ku = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const N = n => lang === 'ckb' ? ku(n) : String(n);
+const endpoint = () => ENDPOINT || st.get('kk-admin-end') || '';
+
+function sample(){
+  const names = ['ئاراس محەمەد','هێمن عەلی','شیلان کەریم','دیار ئەحمەد','ڕێژنە عومەر','کاوە سەعید','ژیلا حەسەن','بەهرەنگ ڕەشید','سازان جەمال','ئاسۆ فەرەیدوون','نیگار ئیبراهیم'];
+  const list = names.map((n,i) => { const yes = i % 5 !== 3; return {name:n, attend:yes?'yes':'no', event:yes?(i%2?'women':'men'):'', guests:yes?1+(i*7%4):0, note:i%3===0?'پیرۆز بێت، خوا بەختەوەرتان بکات':'', time:new Date(Date.now()-i*5.3e6).toISOString()}; });
+  const yes = list.filter(r => r.attend==='yes'), sum = a => a.reduce((t,r) => t+r.guests, 0);
+  const days = {}; for (let i=6;i>=0;i--){ const d = new Date(Date.now()-i*864e5); days[d.toLocaleDateString('en-CA')] = [4,9,15,22,18,31,26][6-i]; }
+  return {ok:true, updated:new Date().toISOString(), opens:125, visitors:84, forms:list.length, comingPeople:sum(yes), comingReplies:yes.length,
+    menPeople:sum(yes.filter(r=>r.event==='men')), womenPeople:sum(yes.filter(r=>r.event==='women')),
+    menReplies:yes.filter(r=>r.event==='men').length, womenReplies:yes.filter(r=>r.event==='women').length, notComing:list.length-yes.length, days, list};
+}
+
+async function load(){
+  const end = endpoint(), key = st.get('kk-admin-key');
+  demo = !end || /[?&]demo\b/.test(location.search);
+  if (demo){ data = sample(); return show(); }
+  if (!key){ return showLogin(); }
+  try {
+    const r = await fetch(`${end}?key=${encodeURIComponent(key)}&t=${Date.now()}`);
+    const j = await r.json();
+    if (!j.ok){ st.set('kk-admin-key', null); showLogin(T[lang].badKey); return; }
+    data = j; show();
+  } catch(e){ if (!data) showLogin(T[lang].netErr); }
+}
+
+function showLogin(msg=''){
+  $('#dash').hidden = true; $('#login').style.display = 'block'; $('#lerr').textContent = msg;
+  $('#kEnd').closest('form').querySelector('[for=kEnd]').style.display = ENDPOINT ? 'none' : '';
+  $('#kEnd').style.display = ENDPOINT ? 'none' : ''; $('#kEnd').value = st.get('kk-admin-end') || '';
+}
+$('#login').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!ENDPOINT){ const u = $('#kEnd').value.trim(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){ $('#lerr').textContent = T[lang].netErr; return; } st.set('kk-admin-end', u); }
+  st.set('kk-admin-key', $('#kKey').value.trim()); $('#kKey').value = ''; load();
+});
+$('#logout').addEventListener('click', () => { st.set('kk-admin-key', null); data = null; showLogin(); });
+
+function show(){
+  const d = T[lang], x = data;
+  $('#login').style.display = 'none'; $('#dash').hidden = false; $('#demo').style.display = demo ? 'block' : 'none';
+  $('#upd').textContent = `${d.upd} ${new Date(x.updated).toLocaleTimeString(lang==='ckb'?'ar-IQ':'en-GB',{hour:'2-digit',minute:'2-digit'})}`;
+  const tiles = [['big',x.comingPeople,d.coming],['',x.opens,d.opens],['',x.visitors,d.visitors],['',x.forms,d.forms],['m',x.menPeople,d.men],['w',x.womenPeople,d.women],['',x.notComing,d.notComing]];
+  $('#tiles').innerHTML = tiles.map(([c,v,l]) => `<div class="g tile ${c}"><b>${N(v)}</b><span>${esc(l)}</span></div>`).join('');
+  const top = Math.max(1, x.visitors);
+  $('#funnel').innerHTML = [[d.fVis,x.visitors],[d.fForm,x.forms],[d.fCome,x.comingReplies]].map(([l,v]) =>
+    `<div class="row"><span>${esc(l)}</span><div class="bar"><i style="width:${(v/top*100).toFixed(1)}%"></i></div><b>${N(v)}</b></div>`).join('');
+  const tot = x.menPeople + x.womenPeople;
+  $('#split').innerHTML = tot ? `<div style="flex:${x.menPeople};background:var(--men)">${x.menPeople?N(Math.round(x.menPeople/tot*100))+'%':''}</div><div style="flex:${x.womenPeople};background:var(--women)">${x.womenPeople?N(Math.round(x.womenPeople/tot*100))+'%':''}</div>` : '<div style="flex:1;background:var(--edge)"></div>';
+  $('#legend').innerHTML = `<span><i style="background:var(--men)"></i>${esc(d.mL)} · ${N(x.menPeople)}</span><span><i style="background:var(--women)"></i>${esc(d.wL)} · ${N(x.womenPeople)}</span>`;
+  $('#splitNote').textContent = d.splitNote.replace('{a}', N(x.menReplies)).replace('{b}', N(x.womenReplies));
+  const dk = Object.keys(x.days || {}).sort().slice(-14), dm = Math.max(1, ...dk.map(k => x.days[k]));
+  $('#days').innerHTML = dk.length ? dk.map(k => `<div class="row"><span>${esc(N(k.slice(5).replace('-','/')))}</span><div class="bar"><i style="width:${(x.days[k]/dm*100).toFixed(1)}%"></i></div><b>${N(x.days[k])}</b></div>`).join('') : `<p class="mute">${esc(d.noDays)}</p>`;
+  table();
+}
+
+function rows(){
+  const q = $('#q').value.trim().toLowerCase(), f = $('#f').value;
+  return (data?.list || []).filter(r => (!q || String(r.name).toLowerCase().includes(q)) &&
+    (f==='all' || (f==='yes'&&r.attend==='yes') || (f==='no'&&r.attend==='no') || r.event===f));
+}
+function table(){
+  const d = T[lang], rs = rows();
+  const ev = e => e==='men' ? `<span class="pill" style="background:var(--men)">${esc(d.mL)}</span>` : e==='women' ? `<span class="pill" style="background:var(--women)">${esc(d.wL)}</span>` : '';
+  $('#tb').innerHTML = rs.map(r => `<tr><td data-l="${esc(d.cName)}"><b>${esc(r.name)}</b></td><td data-l="${esc(d.cAtt)}"><span class="pill" style="background:${r.attend==='yes'?'#3f9f6f':'var(--no)'}">${esc(r.attend==='yes'?d.yes:d.no)}</span></td><td data-l="${esc(d.cEv)}">${ev(r.event)}</td><td data-l="${esc(d.cPpl)}">${r.guests?N(r.guests):''}</td><td data-l="${esc(d.cNote)}" class="note">${esc(r.note)}</td><td data-l="${esc(d.cTime)}" class="note">${esc(new Date(r.time).toLocaleString(lang==='ckb'?'ar-IQ':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td></tr>`).join('');
+  $('#empty').hidden = rs.length > 0;
+}
+$('#q').addEventListener('input', table); $('#f').addEventListener('change', table);
+$('#refresh').addEventListener('click', load);
+$('#copy').addEventListener('click', async () => {
+  const c = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+  const csv = ['Name,Attending,Event,People,Message,Time', ...rows().map(r => [r.name,r.attend,r.event,r.guests,r.note,r.time].map(c).join(','))].join('\n');
+  try { await navigator.clipboard.writeText(csv); const b = $('#copy'); b.textContent = T[lang].copied; setTimeout(() => b.textContent = T[lang].copy, 1800); } catch(e){}
+});
+
+function applyLang(){
+  const d = T[lang];
+  document.documentElement.lang = lang; document.documentElement.dir = lang==='ckb' ? 'rtl' : 'ltr';
+  $$('[data-i]').forEach(el => { const v = d[el.dataset.i]; if (typeof v === 'string') el.textContent = v; });
+  $('#q').placeholder = d.search; $('#langBtn').textContent = lang==='ckb' ? 'EN' : 'کوردی';
+  if (data) show();
+}
+$('#langBtn').addEventListener('click', () => { lang = lang==='ckb' ? 'en' : 'ckb'; st.set('kk-admin-lang', lang); applyLang(); });
+
+applyLang(); load();
+timer = setInterval(() => { if (!document.hidden && !$('#dash').hidden && !demo) load(); }, 30000);
+}
+</script>
+</body>
+</html>
